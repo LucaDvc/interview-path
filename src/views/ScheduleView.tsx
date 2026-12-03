@@ -1,0 +1,51 @@
+import { useEffect } from 'react'
+import { LAST_WEEK, PHASES, sessionsInWeek, weekStart } from '../content/schedule'
+import { formatDay, parseISODate, weekNumber } from '../lib/dates'
+import { progressOf, useSettings, useStore } from '../lib/store'
+import { SessionCard } from './common'
+import { useToday } from '../lib/useToday'
+
+export function ScheduleView() {
+  const settings = useSettings()
+  const store = useStore()
+  const today = useToday()
+  const current = weekNumber(parseISODate(settings.startDate), today)
+
+  useEffect(() => {
+    document.getElementById(`week-${Math.min(Math.max(current, 1), LAST_WEEK)}`)?.scrollIntoView({ block: 'start' })
+  }, [current])
+
+  return (
+    <div className="view">
+      {PHASES.map((phase) => (
+        <section key={phase.id}>
+          <h2>
+            Phase {phase.id}: {phase.name}
+          </h2>
+          <p className="muted small">{phase.goal}</p>
+          {Array.from({ length: phase.to - phase.from + 1 }, (_, i) => phase.from + i).map((week) => {
+            const sessions = sessionsInWeek(week)
+            const done = sessions.filter((s) => progressOf(store, s.id).done).length
+            return (
+              <div key={week} id={`week-${week}`} className={`week ${week === current ? 'current-week' : ''}`}>
+                <div className="week-head">
+                  <span>
+                    Week {week} · {formatDay(weekStart(week, settings))}
+                  </span>
+                  <span className="muted small">
+                    {done}/{sessions.length}
+                  </span>
+                </div>
+                <div className="stack">
+                  {sessions.map((session) => (
+                    <SessionCard key={session.id} session={session} />
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      ))}
+    </div>
+  )
+}
