@@ -1,4 +1,6 @@
 import { GROUPS, ITEMS, itemLabel, itemsInGroup } from '../content/library'
+import { storyId } from '../lib/stories'
+import { CardAnswers } from './CardAnswers'
 import { Markdown } from './common'
 
 export function LibraryView() {
@@ -26,9 +28,15 @@ export function ItemView({ code }: { code: string }) {
   return (
     <div className="view">
       <h1>{itemLabel(item)}</h1>
+      {item.group === 'stories' && (
+        <a className="button-link primary-link" href={`#/story/${encodeURIComponent(storyId(item.code))}`}>
+          Write it in the story bank
+        </a>
+      )}
       <section className="panel">
         <Markdown source={item.body} />
       </section>
+      {(item.group === 'java' || item.group === 'ai') && <CardAnswers topic={item.code} />}
     </div>
   )
 }

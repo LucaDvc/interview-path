@@ -4,4 +4,4 @@
 2. **5 min:** write down every point where you hesitated or guessed.
 3. **35 min:** read the official docs for those points (Spring reference, JDK docs, the JEP page). Find the real case in your codebase and read how it was solved.
 4. **10 min:** explain it again, recorded. Compare the two recordings.
-5. **15 min:** write five questions an interviewer could ask on it, with one-line answers, in the session notes. They become flashcards for the check-ins.
+5. **15 min:** write a one-line answer to each of the topic's flashcard questions, on the topic's page. They come back in your flashcard reviews.

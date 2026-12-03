@@ -1,4 +1,4 @@
-import { SESSIONS, sessionDate, slotTime, type Session } from '../content/schedule'
+import { SESSIONS, type Session } from '../content/schedule'
 import { toISODate } from './dates'
 import { sessionLink, sessionSummary } from './ics'
 import type { Settings } from './settings'
@@ -12,6 +12,7 @@ const MAX_ATTEMPTS = 5
 
 interface TokenResponse {
   access_token?: string
+  expires_in?: number
   error?: string
   error_description?: string
 }
@@ -45,16 +46,29 @@ function loadGoogleScript(): Promise<void> {
   return scriptLoading
 }
 
+const TOKEN_MARGIN_MS = 60_000
+let cachedToken: { value: string; expiresAt: number } | undefined
+
+/** Loads Google's sign-in script ahead of a tap, so the sign-in pop-up still counts as opened by that tap. */
+export function preloadGoogle() {
+  if (CLIENT_ID) void loadGoogleScript().catch(() => undefined)
+}
+
 async function getAccessToken(): Promise<string> {
   if (!CLIENT_ID) throw new Error('Google Calendar is not configured')
+  if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value
   await loadGoogleScript()
   return new Promise((resolve, reject) => {
     const client = window.google!.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPE,
       callback: (response) => {
-        if (response.access_token) resolve(response.access_token)
-        else reject(new Error(response.error_description ?? response.error ?? 'Google sign-in was cancelled'))
+        if (!response.access_token) {
+          reject(new Error(response.error_description ?? response.error ?? 'Google sign-in was cancelled'))
+          return
+        }
+        cachedToken = { value: response.access_token, expiresAt: Date.now() + (response.expires_in ?? 3600) * 1000 - TOKEN_MARGIN_MS }
+        resolve(response.access_token)
       },
     })
     client.requestAccessToken()
@@ -90,11 +104,17 @@ export function eventId(session: Session): string {
   return `ip${String(session.week).padStart(2, '0')}${slot}`
 }
 
-function eventBody(session: Session, settings: Settings, appUrl: string, done: boolean, timeZone: string) {
-  const date = toISODate(sessionDate(session, settings))
-  const [h, m] = slotTime(session.slot, settings).split(':').map(Number)
-  const start = new Date(`${date}T00:00:00`)
-  start.setHours(h, m)
+export interface EventInput {
+  settings: Settings
+  appUrl: string
+  startOf: (session: Session) => Date
+  isDone: (session: Session) => boolean
+}
+
+function eventBody(session: Session, input: EventInput, timeZone: string) {
+  const { settings, appUrl } = input
+  const done = input.isDone(session)
+  const start = input.startOf(session)
   const end = new Date(start.getTime() + session.minutes * 60_000)
   const local = (d: Date) => `${toISODate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:00`
   return {
@@ -128,24 +148,30 @@ async function upsertEvent(token: string, calendarId: string, body: ReturnType<t
   if (!inserted.ok) throw await failure(inserted, `Adding "${body.summary}"`)
 }
 
-export async function syncGoogleCalendar(options: {
-  settings: Settings
-  appUrl: string
-  calendarId?: string
-  isDone: (session: Session) => boolean
-  onProgress: (done: number, total: number) => void
-}): Promise<string> {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+function timeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+export async function syncGoogleCalendar(
+  options: EventInput & { calendarId?: string; onProgress: (done: number, total: number) => void },
+): Promise<string> {
+  const zone = timeZone()
   const token = await getAccessToken()
-  const calendarId = await ensureCalendar(token, options.calendarId, timeZone)
+  const calendarId = await ensureCalendar(token, options.calendarId, zone)
   const queue = [...SESSIONS]
   let finished = 0
   const worker = async () => {
     for (let session = queue.shift(); session; session = queue.shift()) {
-      await upsertEvent(token, calendarId, eventBody(session, options.settings, options.appUrl, options.isDone(session), timeZone))
+      await upsertEvent(token, calendarId, eventBody(session, options, zone))
       options.onProgress(++finished, SESSIONS.length)
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
   return calendarId
+}
+
+/** Rewrites one session's event, for a session that moved or changed. */
+export async function updateSessionEvent(session: Session, calendarId: string, input: EventInput) {
+  const token = await getAccessToken()
+  await upsertEvent(token, calendarId, eventBody(session, input, timeZone()))
 }

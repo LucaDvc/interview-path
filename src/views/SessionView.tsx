@@ -1,69 +1,50 @@
-import { useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { ITEMS, itemLabel } from '../content/library'
-import { SESSIONS_BY_ID, SLOT_LABEL, sessionDate } from '../content/schedule'
+import { SESSIONS_BY_ID, SLOT_LABEL } from '../content/schedule'
+import { STEPS } from '../content/steps'
 import { formatDay } from '../lib/dates'
-import { getState, progressOf, setProgress, useSettings, useStore } from '../lib/store'
-import { Markdown } from './common'
-
-const SAVE_DELAY_MS = 800
-
-function NotesField({ id }: { id: string }) {
-  const store = useStore()
-  const saved = progressOf(store, id).note
-  const [draft, setDraft] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  const save = (value: string) => {
-    clearTimeout(timer.current)
-    const current = progressOf(getState(), id)
-    if (value !== current.note) setProgress(id, { ...current, note: value })
-    setDraft(null)
-  }
-
-  return (
-    <section className="panel">
-      <label className="label" htmlFor="note">
-        Notes: what went wrong, what to remember
-      </label>
-      <textarea
-        id="note"
-        rows={5}
-        value={draft ?? saved}
-        onChange={(e) => {
-          const value = e.target.value
-          setDraft(value)
-          clearTimeout(timer.current)
-          timer.current = setTimeout(() => save(value), SAVE_DELAY_MS)
-        }}
-        onBlur={() => draft !== null && save(draft)}
-      />
-    </section>
-  )
-}
+import { preloadGoogle } from '../lib/gcal'
+import { plannedDate } from '../lib/plan'
+import { savedRun } from '../lib/run'
+import { progressOf, updateProgress, useSettings, useStore } from '../lib/store'
+import { useToday } from '../lib/useToday'
+import { Markdown, RatingPicker, SavedTextArea } from './common'
+import { MoveControls } from './MoveControls'
+import { WeakestFor } from './WeakView'
 
 export function SessionView({ id }: { id: string }) {
   const session = SESSIONS_BY_ID[id]
   const settings = useSettings()
   const store = useStore()
+  const today = useToday()
   const progress = progressOf(store, id)
+
+  useEffect(() => preloadGoogle(), [])
 
   if (!session) return <div className="view">Session not found.</div>
 
-  const toggleDone = () =>
-    setProgress(id, { ...progress, done: !progress.done, doneAt: progress.done ? undefined : new Date().toISOString() })
+  const toggleDone = () => updateProgress(id, { done: !progress.done, doneAt: progress.done ? undefined : new Date().toISOString() })
+  const inProgress = savedRun()?.sessionId === id
 
   return (
     <div className="view">
       <div className={`panel session-header slot-${session.slot}`}>
         <div className="panel-head">
           <span className="chip slot-chip">{SLOT_LABEL[session.slot]}</span>
+          {progress.movedTo && <span className="chip chip-muted">Moved</span>}
           <span className="dim mono">
-            W{session.week} · {formatDay(sessionDate(session, settings))} · {session.minutes}m
+            W{session.week} · {formatDay(plannedDate(session, settings, progress.movedTo))} · {session.minutes}m
           </span>
         </div>
         <h1>{session.title}</h1>
         {session.note && <p className="session-note">{session.note}</p>}
+        <a className="button-link primary-link" href={`#/run/${session.id}`}>
+          {inProgress ? 'Resume session' : progress.done ? 'Run it again' : 'Start session'}
+        </a>
+        <p className="mono dim steps-preview">{STEPS[session.kind].map((step) => `${step.title} ${step.minutes}m`).join(' → ')}</p>
       </div>
+
+      {session.weakest && <WeakestFor groups={session.weakest} />}
 
       {session.refs.map((code, index) => {
         const item = ITEMS[code]
@@ -91,11 +72,26 @@ export function SessionView({ id }: { id: string }) {
         )
       })}
 
-      <NotesField key={id} id={id} />
+      <section className="panel">
+        <SavedTextArea
+          key={id}
+          id="note"
+          label="Notes: what went wrong, what to remember"
+          rows={5}
+          value={progress.note}
+          onSave={(note) => updateProgress(id, { note })}
+        />
+      </section>
 
       <button type="button" className={`primary wide ${progress.done ? 'secondary' : ''}`} onClick={toggleDone}>
         {progress.done ? 'Done. Tap to undo' : 'Mark as done'}
       </button>
+      {progress.done && (
+        <section className="panel">
+          <RatingPicker value={progress.rating} onPick={(rating) => updateProgress(id, { rating })} />
+        </section>
+      )}
+      {!progress.done && <MoveControls session={session} movedTo={progress.movedTo} today={today} />}
     </div>
   )
 }

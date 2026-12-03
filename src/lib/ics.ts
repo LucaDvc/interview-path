@@ -1,4 +1,4 @@
-import { SESSIONS, SLOT_LABEL, sessionDate, slotTime, type Session } from '../content/schedule'
+import { SESSIONS, SLOT_LABEL, type Session } from '../content/schedule'
 import type { Settings } from './settings'
 
 export function escapeText(value: string): string {
@@ -23,18 +23,9 @@ export function foldLine(line: string): string {
   return parts.join('\r\n ')
 }
 
-function localStamp(date: Date, time: string): string {
-  const [h, m] = time.split(':')
-  const y = date.getFullYear()
-  const mo = String(date.getMonth() + 1).padStart(2, '0')
-  const d = String(date.getDate()).padStart(2, '0')
-  return `${y}${mo}${d}T${h.padStart(2, '0')}${m.padStart(2, '0')}00`
-}
-
-function endStamp(date: Date, time: string, minutes: number): string {
-  const [h, m] = time.split(':').map(Number)
-  const end = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m + minutes)
-  return localStamp(end, `${end.getHours()}:${end.getMinutes()}`)
+function localStamp(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}T${pad(date.getHours())}${pad(date.getMinutes())}00`
 }
 
 export function sessionSummary(session: Session): string {
@@ -45,18 +36,18 @@ export function sessionLink(session: Session, appUrl: string): string {
   return `${appUrl}#/session/${session.id}`
 }
 
-export function buildIcs(settings: Settings, appUrl: string, now = new Date()): string {
+export function buildIcs(settings: Settings, appUrl: string, startOf: (session: Session) => Date, now = new Date()): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//interview-path//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Interview path']
   for (const session of SESSIONS) {
-    const date = sessionDate(session, settings)
-    const time = slotTime(session.slot, settings)
+    const start = startOf(session)
+    const end = new Date(start.getTime() + session.minutes * 60_000)
     lines.push(
       'BEGIN:VEVENT',
       `UID:${session.id}@interview-path`,
       `DTSTAMP:${stamp}`,
-      `DTSTART:${localStamp(date, time)}`,
-      `DTEND:${endStamp(date, time, session.minutes)}`,
+      `DTSTART:${localStamp(start)}`,
+      `DTEND:${localStamp(end)}`,
       `SUMMARY:${escapeText(sessionSummary(session))}`,
       `DESCRIPTION:${escapeText(`${session.note ? `${session.note}\n` : ''}Open: ${sessionLink(session, appUrl)}`)}`,
       'BEGIN:VALARM',

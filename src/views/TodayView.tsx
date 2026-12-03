@@ -1,5 +1,8 @@
-import { CORE_WEEKS, LAST_WEEK, SESSIONS, phaseOf, sessionsInWeek, weekStart } from '../content/schedule'
+import { useState } from 'react'
+import { CORE_WEEKS, LAST_WEEK, SESSIONS, phaseOf, weekStart, type Session } from '../content/schedule'
 import { formatDay, parseISODate, weekNumber } from '../lib/dates'
+import { moveSession } from '../lib/move'
+import { plannedDate, plannedWeek, tomorrow } from '../lib/plan'
 import { progressOf, useSettings, useStore } from '../lib/store'
 import { useToday } from '../lib/useToday'
 import { SessionCard } from './common'
@@ -14,9 +17,12 @@ export function TodayView() {
   const phase = phaseOf(week)
   const core = SESSIONS.filter((s) => s.week <= CORE_WEEKS)
   const coreDone = core.filter((s) => progressOf(store, s.id).done).length
-  const thisWeek = sessionsInWeek(week)
+  const [message, setMessage] = useState<string>()
+  const weekOf = (s: Session) => plannedWeek(s, settings, progressOf(store, s.id).movedTo)
+  const dateOf = (s: Session) => plannedDate(s, settings, progressOf(store, s.id).movedTo).getTime()
+  const thisWeek = SESSIONS.filter((s) => weekOf(s) === week).sort((a, b) => dateOf(a) - dateOf(b))
   const leftThisWeek = thisWeek.filter((s) => !progressOf(store, s.id).done).length
-  const behind = SESSIONS.filter((s) => s.week < week && !progressOf(store, s.id).done)
+  const behind = SESSIONS.filter((s) => weekOf(s) < week && !progressOf(store, s.id).done)
 
   return (
     <div className="view">
@@ -55,14 +61,24 @@ export function TodayView() {
       {behind.length > 0 && (
         <>
           <h2 className="label">Catch up</h2>
-          <p className="muted small">Do the next one, or skip ahead: the order matters more than the dates.</p>
+          <p className="muted small">Do the next one, move it to tomorrow, or skip ahead: the order matters more than the dates.</p>
           <div className="track">
             {behind.slice(0, 3).map((session) => (
-              <SessionCard key={session.id} session={session} showWeek />
+              <SessionCard
+                key={session.id}
+                session={session}
+                showWeek
+                action={
+                  <button type="button" className="mini" onClick={async () => setMessage(await moveSession(session, tomorrow(today)))}>
+                    Tomorrow
+                  </button>
+                }
+              />
             ))}
           </div>
         </>
       )}
+      {message && <p className="small">{message}</p>}
     </div>
   )
 }

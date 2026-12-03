@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import { SESSIONS } from '../content/schedule'
 import { googleCalendarConfigured, syncGoogleCalendar } from '../lib/gcal'
+import { appUrl, calendarInput } from '../lib/calendar'
 import { buildIcs } from '../lib/ics'
 import type { Entry } from '../lib/merge'
 import { currentTheme, setTheme, type ThemePreference } from '../lib/appearance'
 import { WEEKDAYS, type Settings } from '../lib/settings'
-import { GCAL_ID, SETTINGS_ID, getState, importEntries, progressOf, setEntry, useSettings, useStore } from '../lib/store'
+import { GCAL_ID, SETTINGS_ID, getState, importEntries, setEntry, useSettings, useStore } from '../lib/store'
 import { sendSignInEmail, signOut, syncNow, useSyncInfo, verifyCode } from '../lib/sync'
-
-function appUrl(): string {
-  return window.location.origin + window.location.pathname
-}
 
 function download(filename: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -76,10 +73,8 @@ function CalendarSettings() {
     setState({ busy: true, message: 'Connecting to Google…' })
     try {
       const id = await syncGoogleCalendar({
-        settings,
-        appUrl: appUrl(),
+        ...calendarInput(getState()),
         calendarId: calendarId.calendarId,
-        isDone: (session) => progressOf(getState(), session.id).done,
         onProgress: (done, total) => setState({ busy: true, message: `Updating events: ${done} of ${total}` }),
       })
       setEntry(GCAL_ID, { calendarId: id, updatedAt: new Date().toISOString() })
@@ -95,7 +90,7 @@ function CalendarSettings() {
       {googleCalendarConfigured ? (
         <>
           <p className="small">
-            Puts every session in a separate "Interview path" Google calendar, with a phone notification before each one. Run it again after changing your schedule.
+            Puts every session in a separate "Interview path" Google calendar, with a phone notification before each one. Run it again after changing your schedule. Moving a single session updates its event by itself.
           </p>
           <button type="button" className="primary wide" disabled={state.busy} onClick={runGoogle}>
             {calendarId.calendarId ? 'Update Google Calendar' : 'Connect Google Calendar'}
@@ -108,7 +103,7 @@ function CalendarSettings() {
         <p className="muted small">Google Calendar is not set up for this app yet. See SETUP.md in the repository.</p>
       )}
       {state.message && <p className="small">{state.message}</p>}
-      <button type="button" className="link-button" onClick={() => download('interview-path.ics', buildIcs(settings, appUrl()), 'text/calendar')}>
+      <button type="button" className="link-button" onClick={() => download('interview-path.ics', buildIcs(settings, appUrl(), calendarInput(store).startOf), 'text/calendar')}>
         Or download a calendar file (.ics)
       </button>
     </section>

@@ -6,10 +6,16 @@ const STORAGE_KEY = 'interview-path:v1'
 export const SETTINGS_ID = 'settings'
 export const GCAL_ID = 'gcal'
 
+export type Rating = 1 | 2 | 3
+
 export interface Progress {
   done: boolean
   note: string
   doneAt?: string
+  /** How it went: 1 shaky, 2 OK, 3 solid. */
+  rating?: Rating
+  /** The day the session was moved to, as YYYY-MM-DD. */
+  movedTo?: string
 }
 
 function load(): StoreState {
@@ -72,11 +78,19 @@ export function useStore(): StoreState {
 
 export function progressOf(store: StoreState, id: string): Progress {
   const data = store.entries[id]?.data as Partial<Progress> | undefined
-  return { done: Boolean(data?.done), note: data?.note ?? '', doneAt: data?.doneAt }
+  return { done: Boolean(data?.done), note: data?.note ?? '', doneAt: data?.doneAt, rating: data?.rating, movedTo: data?.movedTo }
 }
 
 export function setProgress(id: string, progress: Progress) {
   setEntry(id, progress)
+}
+
+export function updateProgress(id: string, patch: Partial<Progress>) {
+  setEntry(id, { ...progressOf(state, id), ...patch })
+}
+
+export function dataOf<T>(store: StoreState, id: string): Partial<T> {
+  return (store.entries[id]?.data as Partial<T> | undefined) ?? {}
 }
 
 export function settingsOf(store: StoreState): Settings {
