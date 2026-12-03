@@ -8,6 +8,8 @@ create table if not exists public.progress (
 
 alter table public.progress enable row level security;
 
+grant select, insert, update, delete on public.progress to authenticated;
+
 create policy "read own progress" on public.progress
   for select using (auth.uid() = user_id);
 

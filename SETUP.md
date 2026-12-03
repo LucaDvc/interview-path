@@ -15,12 +15,15 @@ The page itself is public to anyone with the link. Your progress and notes are n
 ## 2. Sync with Supabase (about 10 minutes)
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor:** paste and run [`supabase/schema.sql`](supabase/schema.sql). It creates the `progress` table, where each user can only read and write their own rows.
+2. **SQL Editor:** paste and run [`supabase/schema.sql`](supabase/schema.sql). It creates the `progress` table, lets signed-in users reach it, and limits each user to their own rows.
 3. **Authentication → URL Configuration:** set **Site URL** to `https://lucadvc.github.io/interview-path/`, and add it plus `http://localhost:5173/` under **Redirect URLs**.
 4. Optional, for typing a code instead of opening the link: **Authentication → Emails → Magic Link** template, add `Your code: {{ .Token }}`.
 5. **Project Settings → API:** copy the **Project URL** and the **publishable** (or `anon`) key. Both are meant for browsers; the table's row-level security is what protects the data.
 6. In GitHub: **Settings → Secrets and variables → Actions → Variables**, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-7. After you have signed in once from the app: **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**, so nobody else can create an account in your project.
+7. Run the deploy (step 4.1 below). Only then does **Settings → Sync** in the app show the email box: before the two variables are built in, it says sync is not set up. Sign in there once.
+8. Then, in Supabase: **Authentication → Sign In / Providers**, turn off **Allow new users to sign up**, so nobody else can create an account in your project. Do it after your own first sign-in, because that sign-in is what creates your account.
+
+Supabase's built-in email sends only a few emails an hour. Each device needs one sign-in email, once; if you see "email rate limit exceeded", wait an hour and try again.
 
 ## 3. Google Calendar (about 10 minutes)
 
