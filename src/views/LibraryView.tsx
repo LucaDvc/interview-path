@@ -6,7 +6,7 @@ export function LibraryView() {
     <div className="view">
       {GROUPS.map((group) => (
         <section key={group.id}>
-          <h2>{group.name}</h2>
+          <h2 className="label">{group.name}</h2>
           <ul className="item-list">
             {itemsInGroup(group.id).map((item) => (
               <li key={item.code}>
@@ -26,7 +26,7 @@ export function ItemView({ code }: { code: string }) {
   return (
     <div className="view">
       <h1>{itemLabel(item)}</h1>
-      <section className="card">
+      <section className="panel">
         <Markdown source={item.body} />
       </section>
     </div>

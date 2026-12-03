@@ -1,8 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
 
-const YELLOW = [0xf9, 0xc8, 0x00]
-const DARK = [0x14, 0x14, 0x14]
+const BACKGROUND = [0x0f, 0x11, 0x1a]
+const BARS = [
+  [0x89, 0xb4, 0xfa],
+  [0xfa, 0xb3, 0x87],
+  [0xa6, 0xe3, 0xa1],
+]
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n
@@ -25,7 +29,7 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc])
 }
 
-/** Three rising bars on yellow; `inset` is the share of the side kept clear around the bars. */
+/** Three rising bars in the session colours on the dark background; `inset` is the share of the side kept clear around the bars. */
 function icon(size, inset) {
   const pixel = (x, y) => {
     const area = size * (1 - 2 * inset)
@@ -36,9 +40,9 @@ function icon(size, inset) {
       const x0 = left + i * (barWidth + gap)
       const height = area * (0.45 + 0.275 * i)
       const y0 = size * inset + area - height
-      if (x >= x0 && x < x0 + barWidth && y >= y0 && y < size * inset + area) return DARK
+      if (x >= x0 && x < x0 + barWidth && y >= y0 && y < size * inset + area) return BARS[i]
     }
-    return YELLOW
+    return BACKGROUND
   }
   const raw = Buffer.alloc(size * (size * 3 + 1))
   for (let y = 0; y < size; y++) {
@@ -68,7 +72,15 @@ writeFileSync('public/icon-192.png', icon(192, 0.22))
 writeFileSync('public/icon-512.png', icon(512, 0.22))
 writeFileSync('public/icon-maskable-512.png', icon(512, 0.3))
 writeFileSync('public/apple-touch-icon.png', icon(180, 0.22))
+const FAVICON_BARS = [
+  { x: 1, top: 5, color: '#89B4FA' },
+  { x: 3, top: 3, color: '#FAB387' },
+  { x: 5, top: 1, color: '#A6E3A1' },
+]
+
 writeFileSync(
   'public/favicon.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#F9C800"/><rect x="7" y="16" width="4.5" height="9" fill="#141414"/><rect x="13.75" y="12.5" width="4.5" height="12.5" fill="#141414"/><rect x="20.5" y="7" width="4.5" height="18" fill="#141414"/></svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#0F111A"/>${FAVICON_BARS.map(
+    (bar) => `<rect x="${bar.x}" y="${bar.top}" width="2" height="${7 - bar.top}" fill="${bar.color}"/>`,
+  ).join('')}</svg>\n`,
 )

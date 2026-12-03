@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LibraryView, ItemView } from './views/LibraryView'
+import { PixelMark } from './views/PixelMark'
 import { ScheduleView } from './views/ScheduleView'
 import { SessionView } from './views/SessionView'
 import { SettingsView } from './views/SettingsView'
@@ -57,7 +58,13 @@ export default function App() {
             ‹ Back
           </button>
         ) : (
-          <span className="brand">Interview path</span>
+          <span className="brand">
+            <PixelMark />
+            <span>
+              <span className="brand-name">Interview path</span>
+              <span className="brand-sub">Stay interview-ready</span>
+            </span>
+          </span>
         )}
         <span className="top-title">{nested ? TITLES[route.name] : ''}</span>
       </header>

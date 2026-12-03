@@ -21,9 +21,9 @@ function NotesField({ id }: { id: string }) {
   }
 
   return (
-    <section className="card">
-      <label className="field-label" htmlFor="note">
-        Session notes: what went wrong, what to remember
+    <section className="panel">
+      <label className="label" htmlFor="note">
+        Notes: what went wrong, what to remember
       </label>
       <textarea
         id="note"
@@ -54,9 +54,12 @@ export function SessionView({ id }: { id: string }) {
 
   return (
     <div className="view">
-      <div className={`session-header slot-${session.slot}`}>
-        <div className="eyebrow">
-          Week {session.week} · {SLOT_LABEL[session.slot]} · {formatDay(sessionDate(session, settings))} · {session.minutes} min
+      <div className={`panel session-header slot-${session.slot}`}>
+        <div className="panel-head">
+          <span className="chip slot-chip">{SLOT_LABEL[session.slot]}</span>
+          <span className="dim mono">
+            W{session.week} · {formatDay(sessionDate(session, settings))} · {session.minutes}m
+          </span>
         </div>
         <h1>{session.title}</h1>
         {session.note && <p className="session-note">{session.note}</p>}
@@ -68,7 +71,7 @@ export function SessionView({ id }: { id: string }) {
         const collapsed = index > 0 && (code === 'stuck' || code.startsWith('script-'))
         const repeatsTitle = index === 0 && session.title.startsWith(itemLabel(item))
         return (
-          <section key={code} className="card">
+          <section key={code} className="panel">
             {collapsed ? (
               <details>
                 <summary>{itemLabel(item)}</summary>
@@ -91,7 +94,7 @@ export function SessionView({ id }: { id: string }) {
       <NotesField key={id} id={id} />
 
       <button type="button" className={`primary wide ${progress.done ? 'secondary' : ''}`} onClick={toggleDone}>
-        {progress.done ? 'Done ✓ (tap to undo)' : 'Mark as done'}
+        {progress.done ? 'Done. Tap to undo' : 'Mark as done'}
       </button>
     </div>
   )

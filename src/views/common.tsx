@@ -17,12 +17,12 @@ export function DoneToggle({ id, label }: { id: string; label: string }) {
   return (
     <button
       type="button"
-      className={`check ${progress.done ? 'checked' : ''}`}
+      className={`node ${progress.done ? 'checked' : ''}`}
       aria-pressed={progress.done}
       aria-label={progress.done ? `Mark ${label} as not done` : `Mark ${label} as done`}
       onClick={toggle}
     >
-      {progress.done ? '✓' : ''}
+      <span className="node-box" />
     </button>
   )
 }
@@ -33,25 +33,18 @@ export function SessionCard({ session, showWeek = false }: { session: Session; s
   const done = progressOf(store, session.id).done
   const date = formatDay(sessionDate(session, settings))
   return (
-    <div className={`session-card slot-${session.slot} ${done ? 'is-done' : ''}`}>
+    <div className={`session slot-${session.slot} ${done ? 'is-done' : ''}`}>
       <DoneToggle id={session.id} label={session.title} />
       <a className="session-link" href={`#/session/${session.id}`}>
-        <span className="session-meta">
-          {showWeek ? `Week ${session.week} · ` : ''}
-          {SLOT_LABEL[session.slot]} · {date} · {session.minutes} min
-        </span>
         <span className="session-title">{session.title}</span>
+        <span className="session-meta">
+          <span className="chip slot-chip">{SLOT_LABEL[session.slot]}</span>
+          <span className="mono dim">
+            {showWeek ? `W${session.week} · ` : ''}
+            {date} · {session.minutes}m
+          </span>
+        </span>
       </a>
     </div>
   )
 }
-
-export function ProgressBar({ value, total }: { value: number; total: number }) {
-  const percent = total === 0 ? 0 : Math.round((value / total) * 100)
-  return (
-    <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-      <div className="progress-fill" style={{ width: `${percent}%` }} />
-    </div>
-  )
-}
-

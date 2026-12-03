@@ -3,6 +3,7 @@ import { SESSIONS } from '../content/schedule'
 import { googleCalendarConfigured, syncGoogleCalendar } from '../lib/gcal'
 import { buildIcs } from '../lib/ics'
 import type { Entry } from '../lib/merge'
+import { currentTheme, setTheme, type ThemePreference } from '../lib/appearance'
 import { WEEKDAYS, type Settings } from '../lib/settings'
 import { GCAL_ID, SETTINGS_ID, getState, importEntries, progressOf, setEntry, useSettings, useStore } from '../lib/store'
 import { sendSignInEmail, signOut, syncNow, useSyncInfo, verifyCode } from '../lib/sync'
@@ -41,7 +42,7 @@ function ScheduleSettings() {
     </div>
   )
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Schedule</h2>
       <div className="field-row">
         <span className="field-label">Week 1 starts</span>
@@ -89,7 +90,7 @@ function CalendarSettings() {
   }
 
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Reminders</h2>
       {googleCalendarConfigured ? (
         <>
@@ -123,7 +124,7 @@ function SyncSettings() {
 
   if (info.status === 'not-configured') {
     return (
-      <section className="card">
+      <section className="panel">
         <h2>Sync</h2>
         <p className="muted small">Sync is not set up, so progress stays on this device. See SETUP.md in the repository.</p>
       </section>
@@ -132,7 +133,7 @@ function SyncSettings() {
 
   if (info.status === 'signed-out') {
     return (
-      <section className="card">
+      <section className="panel">
         <h2>Sync</h2>
         <p className="small">Sign in to keep your progress and notes in sync across your phone and computers.</p>
         <input type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -184,7 +185,7 @@ function SyncSettings() {
     error: `Sync failed: ${info.error ?? 'unknown error'}`,
   }
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Sync</h2>
       <p className="small">
         Signed in as {info.email}. {statusText[info.status]}
@@ -204,7 +205,7 @@ function SyncSettings() {
 function BackupSettings() {
   const [message, setMessage] = useState<string>()
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Backup</h2>
       <div className="button-row">
         <button type="button" className="secondary" onClick={() => download('interview-path-backup.json', JSON.stringify(getState().entries, null, 2), 'application/json')}>
@@ -233,14 +234,42 @@ function BackupSettings() {
   )
 }
 
+function AppearanceSettings() {
+  const [theme, setThemeState] = useState<ThemePreference>(currentTheme)
+  return (
+    <section className="panel">
+      <h2>Appearance</h2>
+      <div className="field-row">
+        <label className="field-label" htmlFor="theme">
+          Mode
+        </label>
+        <select
+          id="theme"
+          value={theme}
+          onChange={(e) => {
+            const next = e.target.value as ThemePreference
+            setTheme(next)
+            setThemeState(next)
+          }}
+        >
+          <option value="system">Same as device</option>
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+        </select>
+      </div>
+    </section>
+  )
+}
+
 export function SettingsView() {
   return (
     <div className="view">
+      <AppearanceSettings />
       <ScheduleSettings />
       <CalendarSettings />
       <SyncSettings />
       <BackupSettings />
-      <section className="card">
+      <section className="panel">
         <h2>Install on your phone</h2>
         <p className="small">On Android, open this page in Chrome, tap the menu and choose "Install app" or "Add to home screen". It then opens full screen and works offline.</p>
       </section>
